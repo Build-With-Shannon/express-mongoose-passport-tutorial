@@ -10,13 +10,6 @@ export default function errorHandler(err, req, res, next) {
     return res.status(400).json({ message: 'Validation failed', errors });
   }
 
-  // A CastError means Mongoose could not convert a value to the type the schema
-  // expects. In the bookmark routes this happens when :id in the URL is not a
-  // valid MongoDB id, for example GET /api/bookmarks/abc. Mongoose throws the
-  // error inside Bookmark.findById(), the async route handler rejects, Express 5
-  // passes the error to this handler, and the client gets a 400 instead of a
-  // 500, because a badly formed id is the client's mistake, not the server's.
-  // Without this check, it would fall through to the generic 500 below.
   if (err.name === 'CastError') {
     return res.status(400).json({ message: 'Invalid id' });
   }
