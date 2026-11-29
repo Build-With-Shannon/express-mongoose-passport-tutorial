@@ -1,36 +1,34 @@
-# Express Mongoose Users and Bookmarks Tutorial
+# Express Mongoose Passport Tutorial
 
-A REST API built with Express and Mongoose that connects two models: users and bookmarks. Each bookmark belongs to the user who created it, and a user can only see, change or delete their own bookmarks.
+A REST API built with Express and Mongoose that adds GitHub login, using Passport, to an API that already has local login (email and password) and user-owned bookmarks. When it is finished, a user can sign in with either method and get the same kind of JWT, and the bookmark routes work the same for both.
 
-This is the second of three tutorials. Each one teaches one concept and starts from the finished code of the one before:
+This is the third of three tutorials. Each one teaches one concept and starts from the finished code of the one before. This one is also the submission for the course project "Secure Web Portal".
 
 | # | Tutorial | Concept |
 | - | -------- | ------- |
 | 1 | [express-mongoose-users-tutorial](https://github.com/Build-With-Shannon/express-mongoose-users-tutorial) | Local authentication: hashed passwords, JWTs, protected routes, input validation, error handling and rate limiting |
-| 2 | **express-mongoose-users-bookmarks-tutorial** (this one) | Connecting two models: a `Bookmark` owned by a `User`, with owner-only access |
-| 3 | express-mongoose-passport-tutorial (not started) | Logging in with GitHub using Passport |
+| 2 | [express-mongoose-users-bookmarks-tutorial](https://github.com/Build-With-Shannon/express-mongoose-users-bookmarks-tutorial) | Connecting two models: a `Bookmark` owned by a `User`, with owner-only access |
+| 3 | **express-mongoose-passport-tutorial** (this one) | Logging in with GitHub using Passport |
 
 ## Where the current code comes from
 
-The code on `main` is a copy of the finished `main` branch of [express-mongoose-users-tutorial](https://github.com/Build-With-Shannon/express-mongoose-users-tutorial). Only the package name was changed. The bookmark code is added on top of it on the `bookmarks` branch.
+The code on `main` is a copy of the finished `main` branch of [express-mongoose-users-bookmarks-tutorial](https://github.com/Build-With-Shannon/express-mongoose-users-bookmarks-tutorial). Only the package name and this README's introduction were changed. No Passport code has been added yet. The GitHub login work is added on top of it on separate branches (see "Branches").
 
-That tutorial started as a simple users API with 12 security flaws and fixed them on separate branches. This project starts with every fix in place:
+That code already includes everything from the first two tutorials:
 
-| Branch in the users tutorial | What it added                                                        |
-| ---------------------------- | -------------------------------------------------------------------- |
-| `hashed-passwords`           | Passwords hashed with bcrypt, checked with `bcrypt.compare()`, and hidden from queries and responses by default |
-| `jwt-auth`                   | A JSON Web Token (JWT) returned on register and login, and `authMiddleware` to protect routes with it |
-| `input-validation`           | Only allowed fields read from the request body, login input checked, stronger password rules, a stricter email check, and `sanitizeFilter` against NoSQL injection |
-| `error-handling`             | One error handler that logs errors and sends safe messages, and 401 for a failed login |
-| `rate-limiting`              | A limit of 5 failed logins per IP address every 15 minutes           |
+| Tutorial | What it added |
+| -------- | ------------- |
+| Users (project 1) | Passwords hashed with bcrypt, JWTs and `authMiddleware`, input validation and `sanitizeFilter`, one error handler, and a limit of 5 failed logins per IP address every 15 minutes |
+| Bookmarks (project 2) | The `Bookmark` model, owner-only create, list, get one, update and delete routes, and `CastError` handling for badly formed ids |
 
-The users tutorial's README explains each fix in detail. This README covers the code as it is now, and the bookmark work added on top of it.
+The users tutorial's README explains each security fix in detail, and the bookmarks tutorial's README explains the ownership rules. This README covers the code as it is now, and the GitHub login work as it is added.
 
 The parts this tutorial builds on most are:
 
-- **`authMiddleware`** in `utils/auth.js`. It checks the token and puts the logged-in user on `req.user`, including their `_id`. Every bookmark route uses it, and `req.user._id` is how a bookmark is linked to its owner.
-- **The allowlist pattern** from the register route. A bookmark's owner is set from `req.user._id` on the server, never from the request body.
-- **The error handler** in `utils/errorHandler.js`. It now also handles a badly formed bookmark id (a `CastError`) with a 400.
+- **`authMiddleware`** in `utils/auth.js`. It checks the token and puts the logged-in user on `req.user`. A GitHub login will return the same kind of token, so every protected route keeps working without changes.
+- **`signToken()`** in `utils/auth.js`. Both login methods will use it to create the token.
+- **The `User` model** in `models/User.js`. It will get a `githubId` field, and `password` will no longer be required for users who sign in with GitHub.
+- **The error handler** in `utils/errorHandler.js`. Errors from the new routes go through it as well.
 
 ## Tech stack
 
@@ -46,7 +44,7 @@ The parts this tutorial builds on most are:
 ## Project structure
 
 ```
-express-mongoose-users-bookmarks-tutorial/
+express-mongoose-passport-tutorial/
 ├── config/
 │   └── connection.js      # Turns on sanitizeFilter and connects to MongoDB using MONGO_URI
 ├── models/
@@ -84,7 +82,7 @@ express-mongoose-users-bookmarks-tutorial/
    JWT_EXPIRES_IN=1h
    ```
 
-   - `MONGO_URI` is your MongoDB connection string. Using a different database name from the users tutorial (the part after the last `/`, for example `/bookmarks-tutorial`) keeps the two projects' data separate.
+   - `MONGO_URI` is your MongoDB connection string. Using a different database name from the earlier tutorials (the part after the last `/`, for example `/passport-tutorial`) keeps the projects' data separate.
    - `PORT` is optional and defaults to `3000`.
    - `JWT_SECRET` is the secret used to sign tokens. It is required. To generate one:
 
@@ -258,10 +256,13 @@ The routes follow these rules:
 
 | Branch      | What it covers                                                  | Status      |
 | ----------- | --------------------------------------------------------------- | ----------- |
-| `main`      | Starting point: a copy of the users tutorial's finished code    | Completed   |
-| `bookmarks` | The Bookmark model, the bookmark routes, the ownership rules and `CastError` handling | Code finished, waiting to be merged |
+| `main`      | Starting point: a copy of the bookmarks tutorial's finished code | Completed   |
+
+More branches will be added here as the GitHub login work is done.
 
 ## Next steps
 
-1. Merge the `bookmarks` branch into `main` with a pull request.
-2. Start the third tutorial, express-mongoose-passport-tutorial, from the finished `main` of this one.
+1. Remove the explanation comments left from the bookmarks tutorial, keeping the short original ones, so each branch only explains its own work.
+2. Add Passport and `passport-github2`: a `githubId` field on the `User` model, the GitHub strategy, and the `/api/users/auth/github` and `/api/users/auth/github/callback` routes, which return `{ token, user }` as JSON.
+3. Make local login return 401 for a user who has no password (a GitHub-only account).
+4. Test GitHub login in a browser, and update this README with the new environment variables, routes and branches.
